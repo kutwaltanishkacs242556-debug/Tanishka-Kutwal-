@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import CartBadge from "./Components/CartBadge";
 import ProductExplorer from "./Components/ProductExplorer";
+import AuthActions from "./Components/AuthActions";
 
 export const instant = false;
 
@@ -81,12 +82,9 @@ export default async function Home() {
         </div>
 
         <div className="nav-actions">
-          <Link href="/login">Login</Link>
-          <CartBadge />
-          <Link href="/signup" className="signup-btn">
-            Sign Up
-          </Link>
-        </div>
+  <AuthActions />
+  <CartBadge />
+</div>
       </nav>
 
       {/* HERO SECTION */}
@@ -178,10 +176,6 @@ export default async function Home() {
         <p>
           Discover new arrivals and exclusive collections.
         </p>
-
-        <Link href="/signup" className="primary-btn">
-          Join NOVA →
-        </Link>
       </section>
 
       {/* FOOTER */}
@@ -191,11 +185,6 @@ export default async function Home() {
         </Link>
 
         <p>© 2026 NOVA STORE. All rights reserved.</p>
-
-        <div>
-          <Link href="/login">Login</Link>
-          <Link href="/signup">Register</Link>
-        </div>
       </footer>
     </main>
   );

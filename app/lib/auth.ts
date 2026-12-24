@@ -6,6 +6,11 @@ export type UserAccount = {
   password: string;
 };
 
+export type CurrentUser = {
+  fullName: string;
+  email: string;
+};
+
 const USERS_KEY = "nova-users";
 const SESSION_KEY = "nova-current-user";
 
@@ -27,13 +32,19 @@ export function registerUser(user: UserAccount) {
   );
 
   if (existingUser) {
-    return { success: false, message: "This email is already registered. Please login." };
+    return {
+      success: false,
+      message: "This email is already registered. Please login.",
+    };
   }
 
   users.push(user);
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 
-  return { success: true, message: "Account created successfully!" };
+  return {
+    success: true,
+    message: "Account created successfully!",
+  };
 }
 
 export function loginUser(email: string, password: string) {
@@ -46,18 +57,34 @@ export function loginUser(email: string, password: string) {
   );
 
   if (!user) {
-    return { success: false, message: "Invalid email or password." };
+    return {
+      success: false,
+      message: "Invalid email or password.",
+    };
   }
 
-  localStorage.setItem(
-    SESSION_KEY,
-    JSON.stringify({
-      fullName: user.fullName,
-      email: user.email,
-    })
-  );
+  const currentUser: CurrentUser = {
+    fullName: user.fullName,
+    email: user.email,
+  };
 
-  return { success: true, message: "Login successful!" };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+
+  return {
+    success: true,
+    message: "Login successful!",
+  };
+}
+
+export function getCurrentUser(): CurrentUser | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const user = localStorage.getItem(SESSION_KEY);
+    return user ? JSON.parse(user) as CurrentUser : null;
+  } catch {
+    return null;
+  }
 }
 
 export function logoutUser() {

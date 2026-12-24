@@ -18,6 +18,7 @@ export default function CartPage() {
         <Link href="/" className="logo">
           NOVA<span>.</span>
         </Link>
+
         <Link href="/">Continue Shopping</Link>
       </nav>
 
@@ -29,6 +30,7 @@ export default function CartPage() {
           <div className="empty-cart">
             <h2>Your cart is empty</h2>
             <p>Discover something you love at NOVA STORE.</p>
+
             <Link href="/" className="primary-btn">
               Start Shopping →
             </Link>
@@ -45,7 +47,9 @@ export default function CartPage() {
 
                   <div className="cart-item-info">
                     <p>{item.product.category}</p>
+
                     <h3>{item.product.name}</h3>
+
                     <strong>₹{item.product.price}</strong>
 
                     <div className="quantity-controls">
@@ -76,7 +80,9 @@ export default function CartPage() {
 
                     <button
                       className="remove-button"
-                      onClick={() => removeFromCart(item.product.id)}
+                      onClick={() =>
+                        removeFromCart(item.product.id)
+                      }
                     >
                       Remove
                     </button>
@@ -94,7 +100,7 @@ export default function CartPage() {
 
               <div>
                 <span>Subtotal</span>
-                <strong>₹{cartTotal}</strong>
+                <strong>₹{cartTotal.toFixed(2)}</strong>
               </div>
 
               <div>
@@ -106,7 +112,7 @@ export default function CartPage() {
 
               <div>
                 <strong>Total</strong>
-                <strong>₹{cartTotal}</strong>
+                <strong>₹{cartTotal.toFixed(2)}</strong>
               </div>
 
               <button className="auth-submit" type="button">

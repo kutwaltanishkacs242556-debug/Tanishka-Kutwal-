@@ -4,6 +4,7 @@
 import { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import AddToCartButton from "./AddToCartButton";
 import {
   useSearchParams,
   useRouter,
@@ -264,16 +265,20 @@ function ProductExplorerContent({
                   {favourites.includes(product.id) ? "❤️" : "🤍"}
                 </button>
 
-                <div className="product-bottom">
-                  <strong>₹{product.price}</strong>
+               
+<div className="product-bottom">
+  <strong>₹{product.price}</strong>
 
-                  <Link
-                    href={`/products/${product.id}`}
-                    className="product-view-btn"
-                  >
-                    View Product
-                  </Link>
-                </div>
+  <Link
+    href={`/products/${product.id}`}
+    className="product-view-btn"
+  >
+    View Product
+  </Link>
+</div>
+
+<AddToCartButton product={product} />
+
               </div>
             </div>
           ))
