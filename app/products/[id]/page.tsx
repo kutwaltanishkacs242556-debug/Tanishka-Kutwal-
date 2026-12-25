@@ -72,7 +72,16 @@ export default async function ProductDetails({
           <p>{product.description || "No description available."}</p>
           
 
-          <AddToCartButton productId={product.id} />
+          <AddToCartButton
+  product={{
+    id: product.id,
+    name: product.title,
+    category: product.category,
+    price: product.price,
+    image: product.thumbnail,
+    description: product.description,
+  }}
+/>
 
           <p className="delivery-note">
             Quality products. Better choices. Everyday.
