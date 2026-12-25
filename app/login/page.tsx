@@ -1,85 +1,105 @@
 
 "use client";
 
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { loginUser } from "../lib/auth";
+import { getCurrentUser, loginUser } from "../lib/auth";
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [success, setSuccess] = useState("");
   const router = useRouter();
+
+  const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const currentUser = getCurrentUser();
+
+    if (currentUser) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
 
   function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSuccess("");
+    setError("");
 
-    const data = new FormData(event.currentTarget);
-    const email = String(data.get("email") || "").trim();
-    const password = String(data.get("password") || "");
+    const formData = new FormData(event.currentTarget);
 
-    const newErrors: Record<string, string> = {};
+    const email = String(formData.get("email") || "").trim();
+    const password = String(formData.get("password") || "");
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Please enter a valid email address.";
+    if (!email || !password) {
+      setError("Please enter your email and password.");
+      return;
     }
 
-    if (password.length === 0) {
-      newErrors.password = "Password is required.";
+    setIsSubmitting(true);
+
+    try {
+      const result = loginUser(email, password);
+
+      if (!result.success) {
+        setError(result.message);
+        setIsSubmitting(false);
+        return;
+      }
+
+      router.replace("/dashboard");
+    } catch {
+      setError("Something went wrong. Please try again.");
+      setIsSubmitting(false);
     }
-
-    setErrors(newErrors);
-
-    if (Object.keys(newErrors).length === 0) {
-  const result = loginUser(email, password);
-
-  if (!result.success) {
-    setErrors({ password: result.message });
-    return;
-  }
-
-  setSuccess("Login successful! Redirecting...");
-
-  router.push("/store");
-}
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-brand">
-        <a href="/" className="logo">NOVA<span>.</span></a>
-        <p>YOUR STYLE. YOUR WORLD.</p>
-      </div>
-
+    <main className="auth-container">
       <div className="auth-card">
-        <p className="eyebrow">WELCOME BACK</p>
-        <h1>Login to your account</h1>
+
+        <Link href="/" className="auth-logo">
+          NOVA <span>STORE</span>
+        </Link>
+
+        <p className="auth-welcome">WELCOME BACK</p>
+
+        <h1>Login to Your Account</h1>
+
         <p className="auth-subtitle">
-          Enter your details to continue shopping.
+          Welcome back! Continue your shopping journey with NOVA STORE.
         </p>
 
-        <form className="auth-form" onSubmit={handleLogin} noValidate>
-          <label>Email Address</label>
-          <input
-            type="text"
-            name="email"
-            placeholder="Enter your email"
-          />
-          {errors.email && <small className="field-error">{errors.email}</small>}
+        {error && (
+          <p className="error-message">
+            {error}
+          </p>
+        )}
 
-          <div className="password-heading">
-            <label>Password</label>
-            <a href="/forgot-password">Forgot password?</a>
-          </div>
+        <form onSubmit={handleLogin} className="auth-form">
+
+          <label htmlFor="email">Email Address</label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            autoComplete="email"
+            required
+          />
+
+          <label htmlFor="password">Password</label>
 
           <div className="password-field">
             <input
-              type={showPassword ? "text" : "password"}
+              id="password"
               name="password"
+              type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
+              autoComplete="current-password"
+              required
             />
+
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
@@ -87,25 +107,27 @@ export default function LoginPage() {
               {showPassword ? "Hide" : "Show"}
             </button>
           </div>
-          {errors.password && <small className="field-error">{errors.password}</small>}
 
-          <button type="submit" className="auth-submit">
-            Login
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Logging in..." : "Login"}
           </button>
 
-          {success && <p className="success-message">{success}</p>}
         </form>
 
         <p className="auth-switch">
-          Don't have an account? <a href="/signup">Sign up</a>
+          Don't have an account?{" "}
+          <Link href="/signup">Create an Account</Link>
         </p>
 
-        <a href="/" className="back-home">← Back to Home</a>
-      </div>
+        <Link href="/" className="back-home">
+          ← Back to Home
+        </Link>
 
-      <p className="auth-footer">
-        © 2026 NOVA STORE. All rights reserved.
-      </p>
+      </div>
     </main>
   );
 }

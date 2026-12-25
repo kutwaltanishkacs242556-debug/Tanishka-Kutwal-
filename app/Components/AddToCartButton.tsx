@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useCart } from "../context/CartContext";
+import { useCart, type CartProduct } from "../context/CartContext";
 
 export default function AddToCartButton({
-  productId,
+  product,
 }: {
-  productId: number;
+  product: CartProduct;
 }) {
   const { addToCart } = useCart();
 
@@ -15,7 +15,7 @@ export default function AddToCartButton({
       type="button"
       className="auth-submit"
       onClick={() => {
-        addToCart(productId);
+        addToCart(product);
         alert("Product added to your cart!");
       }}
     >

@@ -9,18 +9,26 @@ import {
   ReactNode,
 } from "react";
 
-import { products } from "../data/products";
 
-type Product = (typeof products)[number];
+export type CartProduct = {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  image: string;
+  description?: string;
+  searchTerms?: string;
+};
+
 
 type CartItem = {
-  product: Product;
+  product: CartProduct;
   quantity: number;
 };
 
 type CartContextType = {
   cart: CartItem[];
-  addToCart: (productId: number) => void;
+  addToCart: (product: CartProduct) => void;
   removeFromCart: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   cartCount: number;
@@ -29,38 +37,44 @@ type CartContextType = {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const CART_KEY = "nova-cart-v2";
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
+  // Load saved cart
   useEffect(() => {
-    const savedCart = localStorage.getItem("nova-cart");
+    try {
+      const savedCart = localStorage.getItem(CART_KEY);
 
-    if (savedCart) {
-      try {
+      if (savedCart) {
         setCart(JSON.parse(savedCart));
-      } catch {
-        localStorage.removeItem("nova-cart");
       }
+    } catch {
+      localStorage.removeItem(CART_KEY);
     }
+
+    setLoaded(true);
   }, []);
 
+  // Save cart whenever it changes
   useEffect(() => {
-    localStorage.setItem("nova-cart", JSON.stringify(cart));
-  }, [cart]);
+    if (loaded) {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    }
+  }, [cart, loaded]);
 
-  function addToCart(productId: number) {
-    const product = products.find((item) => item.id === productId);
-
-    if (!product) return;
-
+  // Add the actual selected product
+  function addToCart(product: CartProduct) {
     setCart((previousCart) => {
       const existing = previousCart.find(
-        (item) => item.product.id === productId
+        (item) => item.product.id === product.id
       );
 
       if (existing) {
         return previousCart.map((item) =>
-          item.product.id === productId
+          item.product.id === product.id
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
@@ -72,7 +86,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   function removeFromCart(productId: number) {
     setCart((previousCart) =>
-      previousCart.filter((item) => item.product.id !== productId)
+      previousCart.filter(
+        (item) => item.product.id !== productId
+      )
     );
   }
 
@@ -97,7 +113,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const cartTotal = cart.reduce(
-    (total, item) => total + item.product.price * item.quantity,
+    (total, item) =>
+      total + item.product.price * item.quantity,
     0
   );
 

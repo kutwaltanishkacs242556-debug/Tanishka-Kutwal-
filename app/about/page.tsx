@@ -16,7 +16,7 @@ export default function AboutPage() {
           <Link href="/">Home</Link>
           <Link href="/#categories">Categories</Link>
           <Link href="/#products">Shop</Link>
-          <Link href="/about">Documentation</Link>
+          <Link href="/about">About</Link>
         </div>
 
         <div className="nav-actions">

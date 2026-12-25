@@ -1,28 +1,32 @@
 
 "use client";
 
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { registerUser } from "../lib/auth";
+import { getCurrentUser, registerUser, loginUser } from "../lib/auth";
 
 export default function SignupPage() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [success, setSuccess] = useState("");
-  const router = useRouter();
-  
+
+  useEffect(() => {
+    if (getCurrentUser()) {
+      router.replace("/");
+    }
+  }, [router]);
 
   function handleSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSuccess("");
+    setErrors({});
 
     const form = event.currentTarget;
     const data = new FormData(form);
 
-    const name = String(data.get("fullName") || "").trim();
+    const fullName = String(data.get("fullName") || "").trim();
     const email = String(data.get("email") || "").trim();
     const phone = String(data.get("phone") || "").trim();
     const password = String(data.get("password") || "");
@@ -31,227 +35,158 @@ export default function SignupPage() {
 
     const newErrors: Record<string, string> = {};
 
-    // Name validation
-    if (!/^[A-Za-z]+(?:[ '-][A-Za-z]+)+$/.test(name)) {
-      newErrors.fullName =
-        "Enter your valid first and last name.";
-    }
-
-    // Email validation
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!fullName) newErrors.fullName = "Enter your full name.";
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
       newErrors.email = "Enter a valid email address.";
     }
-
-    // Phone validation
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      newErrors.phone =
-        "Enter a valid 10-digit Indian mobile number.";
+    if (!phone) newErrors.phone = "Enter your phone number.";
+    if (!/^\d{10}$/.test(phone)) {
+      newErrors.phone = "Enter a valid 10-digit phone number.";
     }
-
-    // Password validation
-    if (password.length < 8) {
-      newErrors.password =
-        "Password must contain at least 8 characters.";
-    } else if (
-      !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password) ||
-      !/[0-9]/.test(password)
-    ) {
-      newErrors.password =
-        "Use uppercase, lowercase and at least one number.";
+    if (password.length < 6) {
+      newErrors.password = "Password must contain at least 6 characters.";
     }
-
-    // Confirm password validation
-    if (confirmPassword !== password) {
-      newErrors.confirmPassword =
-        "Passwords do not match.";
+    if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match.";
     }
-
-    // Terms validation
     if (!terms) {
-      newErrors.terms =
-        "Please accept the Terms and Privacy Policy.";
+      newErrors.terms = "Please accept the terms and conditions.";
     }
 
-    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
 
-   if (Object.keys(newErrors).length === 0) {
-  const result = registerUser({
-    fullName: name,
-    email: email,
-    phone: phone,
-    password: password,
-  });
+    const result = registerUser({
+      fullName,
+      email,
+      phone,
+      password,
+    });
 
-  if (!result.success) {
-    setErrors({ email: result.message });
-    return;
-  }
+    if (!result.success) {
+      setErrors({ email: result.message });
+      return;
+    }
 
-  setSuccess("Account created successfully! Redirecting to login...");
+    const loginResult = loginUser(email, password);
 
-  form.reset();
-  setShowPassword(false);
-  setShowConfirm(false);
+    if (!loginResult.success) {
+      setErrors({ email: loginResult.message });
+      return;
+    }
 
-  router.push("/login");
-}
+    form.reset();
+    router.replace("/");
   }
 
   return (
-    <main className="auth-page">
+    <main className="auth-container">
+      <div className="auth-layout">
 
-      <div className="auth-brand">
-        <Link href="/" className="logo">
-          NOVA<span>.</span>
-        </Link>
-        <p>YOUR STYLE. YOUR WORLD.</p>
-      </div>
-
-      <div className="auth-card">
-
-        <p className="eyebrow">
-          JOIN THE NOVA COMMUNITY
-        </p>
-
-        <h1>Create your account</h1>
-
-        <p className="auth-subtitle">
-          Enter your details to join NOVA STORE.
-        </p>
-
-        <form
-          className="auth-form"
-          onSubmit={handleSignup}
-          noValidate
-        >
-
-          <label htmlFor="fullName">Full Name</label>
-          <input
-            id="fullName"
-            type="text"
-            name="fullName"
-            placeholder="e.g. Tanishka Kutwal"
-            autoComplete="name"
-          />
-          {errors.fullName && (
-            <small className="field-error">
-              {errors.fullName}
-            </small>
-          )}
-
-          <label htmlFor="email">Email Address</label>
-          <input
-            id="email"
-            type="email"
-            name="email"
-            placeholder="example@email.com"
-            autoComplete="email"
-          />
-          {errors.email && (
-            <small className="field-error">
-              {errors.email}
-            </small>
-          )}
-
-          <label htmlFor="phone">Mobile Number</label>
-          <input
-            id="phone"
-            type="tel"
-            name="phone"
-            placeholder="10-digit mobile number"
-            maxLength={10}
-            autoComplete="tel"
-          />
-          {errors.phone && (
-            <small className="field-error">
-              {errors.phone}
-            </small>
-          )}
-
-          <label htmlFor="password">Password</label>
-          <div className="password-field">
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              name="password"
-              placeholder="Create a password"
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
+        <section className="auth-visual">
+          <div className="auth-logo">
+            NOVA<span>.</span> STORE
           </div>
-          {errors.password && (
-            <small className="field-error">
-              {errors.password}
-            </small>
-          )}
 
-          <label htmlFor="confirmPassword">
-            Confirm Password
-          </label>
-          <div className="password-field">
-            <input
-              id="confirmPassword"
-              type={showConfirm ? "text" : "password"}
-              name="confirmPassword"
-              placeholder="Enter password again"
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm(!showConfirm)}
-            >
-              {showConfirm ? "Hide" : "Show"}
-            </button>
-          </div>
-          {errors.confirmPassword && (
-            <small className="field-error">
-              {errors.confirmPassword}
-            </small>
-          )}
-
-          <label className="remember-option">
-            <input type="checkbox" name="terms" />
-            I agree to the Terms and Privacy Policy
-          </label>
-          {errors.terms && (
-            <small className="field-error">
-              {errors.terms}
-            </small>
-          )}
-
-          <button type="submit" className="auth-submit">
-            Create Account
-          </button>
-
-          {success && (
-            <p className="success-message">
-              {success}
+          <div className="auth-visual-content">
+            <div className="auth-visual-icon">✨</div>
+            <h2>Your next favourite thing awaits.</h2>
+            <p>
+              Create your account and explore a world
+              of fashion, technology and everyday essentials.
             </p>
-          )}
+          </div>
 
-        </form>
+          <div className="auth-visual-footer">
+            Welcome to the NOVA STORE family.
+          </div>
+        </section>
 
-        <p className="auth-switch">
-          Already have an account?{" "}
-          <Link href="/login">Login</Link>
-        </p>
+        <section className="auth-form-section">
+          <h1>Create Account</h1>
+          <p className="auth-subtitle">
+            Join NOVA STORE and start your shopping journey.
+          </p>
 
-        <Link href="/" className="back-home">
-          ← Back to Home
-        </Link>
+          <form onSubmit={handleSignup}>
+            <label>Full Name</label>
+            <input
+              name="fullName"
+              type="text"
+              placeholder="Enter your full name"
+            />
+            {errors.fullName && <p className="auth-error">{errors.fullName}</p>}
+
+            <label>Email Address</label>
+            <input
+              name="email"
+              type="email"
+              placeholder="Enter your email"
+            />
+            {errors.email && <p className="auth-error">{errors.email}</p>}
+
+            <label>Phone Number</label>
+            <input
+              name="phone"
+              type="tel"
+              placeholder="10-digit mobile number"
+            />
+            {errors.phone && <p className="auth-error">{errors.phone}</p>}
+
+            <label>Password</label>
+            <div className="auth-password-field">
+              <input
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Create a password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+            {errors.password && <p className="auth-error">{errors.password}</p>}
+
+            <label>Confirm Password</label>
+            <div className="auth-password-field">
+              <input
+                name="confirmPassword"
+                type={showConfirm ? "text" : "password"}
+                placeholder="Confirm your password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+              >
+                {showConfirm ? "Hide" : "Show"}
+              </button>
+            </div>
+            {errors.confirmPassword && (
+              <p className="auth-error">{errors.confirmPassword}</p>
+            )}
+
+            <label className="auth-terms">
+              <input type="checkbox" name="terms" />
+              I agree to the terms and conditions.
+            </label>
+            {errors.terms && <p className="auth-error">{errors.terms}</p>}
+
+            <button type="submit" className="auth-submit">
+              Create My Account
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            Already have an account?{" "}
+            <Link href="/login">Login</Link>
+          </p>
+        </section>
 
       </div>
-
-      <p className="auth-footer">
-        © 2026 NOVA STORE. All rights reserved.
-      </p>
-
-    </main>
+    </main> 
   );
 }
